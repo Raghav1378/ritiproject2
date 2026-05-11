@@ -1,0 +1,89 @@
+@import "tailwindcss";
+
+/* Custom styles */
+body {
+  background-color: #f9fafb;
+}
+
+.tab-button {
+  padding: 0.5rem 1rem;
+  font-weight: 500;
+  border-radius: 0.5rem 0.5rem 0 0;
+  transition: all 0.2s;
+}
+
+.tab-button.active {
+  background-color: #2563eb;
+  color: white;
+}
+
+.tab-button.inactive {
+  background-color: #e5e7eb;
+  color: #374151;
+}
+
+.tab-button.inactive:hover {
+  background-color: #d1d5db;
+}
+
+.card {
+  background-color: white;
+  border-radius: 0.5rem;
+  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1);
+  padding: 1.5rem;
+}
+
+.table-container {
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.table th {
+  background-color: #f3f4f6;
+  padding: 1rem;
+  text-align: left;
+  font-weight: 600;
+  color: #374151;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.table td {
+  padding: 1rem;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.table tr:hover {
+  background-color: #f9fafb;
+}
+
+.status-badge {
+  display: inline-block;
+  padding: 0.25rem 0.75rem;
+  border-radius: 9999px;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.status-accept {
+  background-color: #dcfce7;
+  color: #166534;
+}
+
+.status-review {
+  background-color: #fef3c7;
+  color: #92400e;
+}
+
+.status-reject {
+  background-color: #fee2e2;
+  color: #991b1b;
+}
+
+.status-funded {
+  background-color: #dbeafe;
+  color: #1e40af;
+}

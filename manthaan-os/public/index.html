@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Manthaan OS - Viksit Rajasthan @ 2047</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app-container">
+    <!-- Header -->
+    <header class="header">
+      <div class="header-left">
+        <h1 class="logo">MANTHAAN OS</h1>
+        <span class="tagline">Viksit Rajasthan @ 2047</span>
+      </div>
+      <div class="header-right">
+        <span class="version">v1.0</span>
+      </div>
+    </header>
+
+    <div class="main-container">
+      <!-- Sidebar Navigation -->
+      <aside class="sidebar">
+        <nav class="nav-menu">
+          <a href="#" class="nav-item active" data-panel="dashboard">
+            <span class="icon">📊</span>
+            <span>Dashboard</span>
+          </a>
+          <a href="#" class="nav-item" data-panel="map">
+            <span class="icon">🗺️</span>
+            <span>GIS Map</span>
+          </a>
+          <a href="#" class="nav-item" data-panel="gps">
+            <span class="icon">🏘️</span>
+            <span>Rural GPs</span>
+          </a>
+          <a href="#" class="nav-item" data-panel="wards">
+            <span class="icon">🏙️</span>
+            <span>Urban Wards</span>
+          </a>
+          <a href="#" class="nav-item" data-panel="aspirations">
+            <span class="icon">📋</span>
+            <span>Aspirations</span>
+          </a>
+          <a href="#" class="nav-item highlight" data-panel="talk-to-data">
+            <span class="icon">💬</span>
+            <span>Talk to Data</span>
+          </a>
+          <a href="#" class="nav-item" data-panel="rankings">
+            <span class="icon">📈</span>
+            <span>CNI Rankings</span>
+          </a>
+        </nav>
+      </aside>
+
+      <!-- Main Content Area -->
+      <main class="main-content">
+        <!-- Dashboard Panel -->
+        <section id="dashboard" class="panel active">
+          <h2>Dashboard</h2>
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-label">Total Rural GPs</div>
+              <div class="kpi-value" id="kpi-total-gps">-</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Critical GPs</div>
+              <div class="kpi-value red" id="kpi-critical">-</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Moderate GPs</div>
+              <div class="kpi-value orange" id="kpi-moderate">-</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">On Track GPs</div>
+              <div class="kpi-value green" id="kpi-ontrack">-</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Average CNI</div>
+              <div class="kpi-value" id="kpi-avg-cni">-</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Avg FHTC Coverage</div>
+              <div class="kpi-value" id="kpi-fhtc">-</div>
+            </div>
+          </div>
+          <div class="chart-container">
+            <canvas id="districtChart"></canvas>
+          </div>
+        </section>
+
+        <!-- GIS Map Panel -->
+        <section id="map" class="panel">
+          <h2>Rajasthan GIS Map</h2>
+          <div class="map-filters">
+            <select id="filter-district-map" class="filter-select">
+              <option value="">All Districts</option>
+            </select>
+            <select id="filter-zone-map" class="filter-select">
+              <option value="">All Zones</option>
+              <option value="DESERT">Desert</option>
+              <option value="TRIBAL">Tribal</option>
+              <option value="PLAINS">Plains</option>
+            </select>
+            <select id="filter-band-map" class="filter-select">
+              <option value="">All Bands</option>
+              <option value="CRITICAL">Critical</option>
+              <option value="MODERATE">Moderate</option>
+              <option value="ON TRACK">On Track</option>
+            </select>
+          </div>
+          <div id="map" class="map"></div>
+        </section>
+
+        <!-- Rural GPs Panel -->
+        <section id="gps" class="panel">
+          <h2>Rural GPs</h2>
+          <div class="panel-filters">
+            <input type="text" id="gp-search" placeholder="Search GP name..." class="filter-input">
+            <select id="filter-district-gps" class="filter-select">
+              <option value="">All Districts</option>
+            </select>
+            <select id="filter-zone-gps" class="filter-select">
+              <option value="">All Zones</option>
+              <option value="DESERT">Desert</option>
+              <option value="TRIBAL">Tribal</option>
+              <option value="PLAINS">Plains</option>
+            </select>
+            <select id="filter-band-gps" class="filter-select">
+              <option value="">All Bands</option>
+              <option value="CRITICAL">Critical</option>
+              <option value="MODERATE">Moderate</option>
+              <option value="ON TRACK">On Track</option>
+            </select>
+            <button id="btn-apply-filters" class="btn-primary">Apply</button>
+          </div>
+          <div class="table-container">
+            <table id="gps-table">
+              <thead>
+                <tr>
+                  <th>GP Name</th>
+                  <th>District</th>
+                  <th>Block</th>
+                  <th>Population 2026</th>
+                  <th>FHTC %</th>
+                  <th>CNI Score</th>
+                  <th>Band</th>
+                </tr>
+              </thead>
+              <tbody id="gps-tbody">
+              </tbody>
+            </table>
+          </div>
+          <div class="pagination">
+            <button id="prev-page" class="btn-secondary">Previous</button>
+            <span id="page-info">Page 1</span>
+            <button id="next-page" class="btn-secondary">Next</button>
+          </div>
+        </section>
+
+        <!-- Urban Wards Panel -->
+        <section id="wards" class="panel">
+          <h2>Urban Wards</h2>
+          <div class="panel-filters">
+            <select id="filter-district-wards" class="filter-select">
+              <option value="">All Districts</option>
+            </select>
+          </div>
+          <div class="table-container">
+            <table id="wards-table">
+              <thead>
+                <tr>
+                  <th>Ward</th>
+                  <th>District</th>
+                  <th>ULB</th>
+                  <th>Population</th>
+                  <th>CNI Score</th>
+                  <th>Band</th>
+                </tr>
+              </thead>
+              <tbody id="wards-tbody">
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Aspirations Panel -->
+        <section id="aspirations" class="panel">
+          <h2>Aspirations Management</h2>
+          <div class="aspirations-section">
+            <h3>Upload CSV</h3>
+            <div class="upload-area">
+              <input type="file" id="csv-upload" accept=".csv" />
+              <button id="btn-upload" class="btn-primary">Upload & Process</button>
+            </div>
+            <div id="upload-results" class="results-table hidden"></div>
+          </div>
+        </section>
+
+        <!-- Talk to Data Panel (PRIMARY AI FEATURE) -->
+        <section id="talk-to-data" class="panel">
+          <h2>💬 Talk to Data</h2>
+          <p class="subtitle">Ask anything about Rajasthan's planning data</p>
+          
+          <div class="context-filters">
+            <h4>Context Filters (Optional)</h4>
+            <select id="talk-filter-district" class="filter-select">
+              <option value="">All Districts</option>
+            </select>
+            <select id="talk-filter-zone" class="filter-select">
+              <option value="">All Zones</option>
+              <option value="DESERT">Desert</option>
+              <option value="TRIBAL">Tribal</option>
+              <option value="PLAINS">Plains</option>
+            </select>
+            <button id="btn-apply-talk-filters" class="btn-secondary">Apply Filters</button>
+          </div>
+
+          <div class="quick-queries">
+            <h4>Quick Queries</h4>
+            <div class="query-chips">
+              <button class="query-chip">Which district has highest CNI?</button>
+              <button class="query-chip">Top 5 critical GPs?</button>
+              <button class="query-chip">Water coverage gap state-wide?</button>
+              <button class="query-chip">Health infrastructure summary?</button>
+              <button class="query-chip">Rejected aspirations count?</button>
+            </div>
+          </div>
+
+          <div class="chat-area" id="chat-area">
+            <div class="system-message">
+              <p>Welcome to Manthaan AI. I can answer questions about Rajasthan's planning data based on CNI scores, infrastructure gaps, and aspiration records.</p>
+            </div>
+          </div>
+
+          <div class="context-scope" id="context-scope" style="display:none;">
+            <small>Scope: <span id="scope-text"></span></small>
+          </div>
+
+          <div class="chat-input-area">
+            <input type="text" id="user-question" placeholder="Ask your question in Hindi or English..." />
+            <button id="btn-send" class="btn-primary">Send</button>
+          </div>
+        </section>
+
+        <!-- CNI Rankings Panel -->
+        <section id="rankings" class="panel">
+          <h2>CNI Rankings</h2>
+          <div class="ranking-controls">
+            <button id="btn-rural-rankings" class="btn-secondary active">Rural GPs</button>
+            <button id="btn-urban-rankings" class="btn-secondary">Urban Wards</button>
+            <select id="filter-district-rankings" class="filter-select">
+              <option value="">All Districts</option>
+            </select>
+            <button id="btn-download-rankings" class="btn-secondary">Download CSV</button>
+          </div>
+          <div class="table-container">
+            <table id="rankings-table">
+              <thead>
+                <tr>
+                  <th>Rank</th>
+                  <th>Name</th>
+                  <th>District</th>
+                  <th>Population</th>
+                  <th>CNI Score</th>
+                  <th>Band</th>
+                </tr>
+              </thead>
+              <tbody id="rankings-tbody">
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
