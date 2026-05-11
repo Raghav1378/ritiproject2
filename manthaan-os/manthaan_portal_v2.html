@@ -1,0 +1,1059 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manthaan OS — Intelligence Portal V2</title>
+    <!-- CDNs -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;600;800&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --navy: #0c1e3a;
+            --navy-light: #162c4e;
+            --saffron: #ff9933;
+            --white: #ffffff;
+            --bg: #f4f7fa;
+            --text-dark: #1e293b;
+            --text-muted: #64748b;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --info: #3b82f6;
+            --border: #e2e8f0;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', 'Noto Sans Devanagari', -apple-system, sans-serif;
+            background-color: var(--bg);
+            color: var(--text-dark);
+            line-height: 1.5;
+            overflow-x: hidden;
+        }
+
+        /* Header & Navigation */
+        header {
+            background: var(--navy);
+            color: var(--white);
+            padding: 1rem 2rem;
+            border-bottom: 4px solid var(--saffron);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+            position: sticky;
+            top: 0;
+            z-index: 50;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .logo-icon {
+            background: var(--saffron);
+            width: 40px;
+            height: 40px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            color: var(--navy);
+            font-size: 1.25rem;
+        }
+
+        .brand h1 {
+            font-size: 1.25rem;
+            font-weight: 700;
+            letter-spacing: -0.025em;
+        }
+
+        .brand p {
+            font-size: 0.75rem;
+            color: rgba(255,255,255,0.7);
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        nav {
+            display: flex;
+            gap: 1rem;
+        }
+
+        nav button {
+            background: transparent;
+            border: 1px solid rgba(255,255,255,0.2);
+            color: white;
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            font-size: 0.875rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        nav button:hover {
+            background: rgba(255,255,255,0.1);
+        }
+
+        nav button.active {
+            background: var(--white);
+            color: var(--navy);
+            border-color: var(--white);
+        }
+
+        /* Main Layout */
+        main {
+            max-width: 1280px;
+            margin: 2rem auto;
+            padding: 0 1.5rem;
+        }
+
+        .section {
+            display: none;
+            animation: fadeIn 0.4s ease-out;
+        }
+
+        .section.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Card Styles */
+        .card {
+            background: var(--white);
+            border-radius: 12px;
+            box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+            border: 1px solid var(--border);
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .card-title {
+            font-size: 1.125rem;
+            font-weight: 700;
+            margin-bottom: 1rem;
+            color: var(--navy);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        /* Upload Dropzone */
+        #drop-zone {
+            border: 2px dashed var(--border);
+            background: #f8fafc;
+            padding: 3rem 2rem;
+            text-align: center;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        #drop-zone:hover, #drop-zone.drag-over {
+            background: #eff6ff;
+            border-color: var(--info);
+        }
+
+        .upload-icon {
+            font-size: 3rem;
+            color: var(--text-muted);
+            margin-bottom: 1rem;
+        }
+
+        .btn-primary {
+            background: var(--navy);
+            color: white;
+            border: none;
+            padding: 0.75rem 1.5rem;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .btn-primary:hover {
+            background: var(--navy-light);
+        }
+
+        .btn-primary:disabled {
+            background: var(--text-muted);
+            cursor: not-allowed;
+        }
+
+        /* Validation Feedback */
+        .validation-status {
+            margin-top: 1rem;
+            padding: 1rem;
+            border-radius: 8px;
+            font-size: 0.875rem;
+            display: none;
+        }
+        .validation-status.success { background: #d1fae5; color: #065f46; display: block;}
+        .validation-status.error { background: #fee2e2; color: #991b1b; display: block;}
+
+        /* Stats Dashboard */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            background: var(--white);
+            padding: 1.25rem;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            text-align: center;
+            box-shadow: 0 1px 2px 0 rgba(0,0,0,0.05);
+        }
+
+        .stat-value {
+            font-size: 2rem;
+            font-weight: 800;
+            line-height: 1;
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-label {
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            letter-spacing: 0.025em;
+        }
+
+        /* Color coding stats */
+        .stat-accept .stat-value { color: var(--success); }
+        .stat-funded .stat-value { color: var(--info); }
+        .stat-review .stat-value { color: var(--warning); }
+        .stat-reject .stat-value { color: var(--danger); }
+        .stat-fast .stat-value { color: #7c3aed; }
+
+        .rule-breakdown {
+            margin-top: 0.5rem;
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            text-align: left;
+            border-top: 1px solid var(--border);
+            padding-top: 0.5rem;
+        }
+
+        /* Tables */
+        .table-container {
+            overflow-x: auto;
+            background: var(--white);
+            border-radius: 10px;
+            border: 1px solid var(--border);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.875rem;
+        }
+
+        th {
+            background: #f8fafc;
+            padding: 0.75rem 1rem;
+            text-align: left;
+            font-weight: 600;
+            color: var(--navy);
+            border-bottom: 1px solid var(--border);
+            white-space: nowrap;
+        }
+
+        td {
+            padding: 0.75rem 1rem;
+            border-bottom: 1px solid var(--border);
+            vertical-align: middle;
+        }
+
+        tr:hover td {
+            background: #f1f5f9;
+        }
+
+        /* Badges */
+        .badge {
+            padding: 0.25rem 0.5rem;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            display: inline-block;
+        }
+
+        .badge-accept { background: #d1fae5; color: #065f46; }
+        .badge-funded { background: #dbeafe; color: #1e40af; }
+        .badge-review { background: #fef3c7; color: #92400e; }
+        .badge-reject { background: #fee2e2; color: #991b1b; }
+        .badge-ft { background: #ede9fe; color: #5b21b6; border: 1px solid #ddd6fe;}
+
+        .reason-text {
+            font-size: 0.75rem;
+            max-width: 300px;
+        }
+        .txt-red { color: var(--danger); font-weight: 500;}
+        .txt-amber { color: #d97706; font-weight: 500;}
+
+        /* Filters Bar */
+        .filters-bar {
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+            background: #f1f5f9;
+            padding: 1rem;
+            border-radius: 8px;
+            margin-bottom: 1rem;
+            align-items: center;
+        }
+
+        .filter-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.25rem;
+        }
+
+        .filter-group label {
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--text-muted);
+        }
+
+        .filter-group select, .filter-group input {
+            padding: 0.5rem;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            font-size: 0.875rem;
+            min-width: 150px;
+        }
+
+        /* CNI Specifics */
+        .cni-grid {
+            display: grid;
+            grid-template-columns: 1fr 1.5fr;
+            gap: 1.5rem;
+        }
+        @media (max-width: 1024px) { .cni-grid { grid-template-columns: 1fr; } }
+
+        .band-card {
+            padding: 1.5rem;
+            border-radius: 12px;
+            color: white;
+            margin-bottom: 1rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .band-critical { background: linear-gradient(135deg, #ef4444, #b91c1c); box-shadow: 0 4px 6px -1px rgba(239, 68, 68, 0.3); }
+        .band-moderate { background: linear-gradient(135deg, #f59e0b, #b45309); box-shadow: 0 4px 6px -1px rgba(245, 158, 11, 0.3); }
+        .band-ontrack { background: linear-gradient(135deg, #10b981, #047857); box-shadow: 0 4px 6px -1px rgba(16, 185, 129, 0.3); }
+
+        .band-val { font-size: 2.5rem; font-weight: 800; }
+        .band-name { font-size: 1rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;}
+
+        .cni-pill {
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 800;
+            color: white;
+            text-align: center;
+        }
+        .pill-crit { background: var(--danger); }
+        .pill-mod { background: var(--warning); }
+        .pill-track { background: var(--success); }
+
+        #chart-container {
+            width: 100%;
+            height: 400px;
+        }
+
+        /* Responsive fixes */
+        @media (max-width: 768px) {
+            header { flex-direction: column; gap: 1rem; text-align: center; }
+            .stats-grid { grid-template-columns: 1fr 1fr; }
+            .cni-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="brand">
+        <div class="logo-icon">M</div>
+        <div>
+            <h1>Manthaan OS Intelligence</h1>
+            <p>RITI Viksit Rajasthan @ 2047</p>
+        </div>
+    </div>
+    <nav>
+        <button onclick="switchTab('upload')" id="nav-upload" class="active">1. Upload CSV</button>
+        <button onclick="switchTab('rules')" id="nav-rules" disabled>2. Rules Output</button>
+        <button onclick="switchTab('cni')" id="nav-cni" disabled>3. CNI Ranking</button>
+    </nav>
+</header>
+
+<main>
+    
+    <!-- PAGE 1: UPLOAD -->
+    <section id="sect-upload" class="section active">
+        <div class="card" style="max-width: 700px; margin: 0 auto;">
+            <div class="card-title">Upload Aspiration Data</div>
+            <p style="font-size: 0.875rem; color: var(--text-muted); margin-bottom: 1.5rem;">
+                Please upload a UTF-8 CSV file containing Rajdhara export columns.
+            </p>
+            
+            <div id="drop-zone" onclick="document.getElementById('file-input').click()">
+                <div class="upload-icon">📄</div>
+                <p style="font-weight: 600; margin-bottom: 0.5rem;">Drag & Drop CSV here or Click to Select</p>
+                <p style="font-size: 0.75rem; color: var(--text-muted);">Must contain at least 9 required Hindi headers</p>
+                <input type="file" id="file-input" accept=".csv" style="display: none;" onchange="handleFileSelect(event)">
+            </div>
+
+            <div id="upload-status" class="validation-status"></div>
+
+            <div style="margin-top: 2rem; display: flex; justify-content: flex-end;">
+                <button id="btn-process" class="btn-primary" disabled onclick="processData()">Run Rules Engine ➔</button>
+            </div>
+        </div>
+
+        <div class="card" style="max-width: 700px; margin: 1.5rem auto 0 auto; font-size: 0.8rem; color: var(--text-muted);">
+            <p style="font-weight: 700; color: var(--navy); margin-bottom: 0.5rem;">Required Hindi Headers (Min 9 required):</p>
+            <code style="display:block; background: #f1f5f9; padding: 0.5rem; border-radius: 4px;">
+                जिला, ब्लॉक, ग्राम पंचायत, सब-इंडिकेटर्स, प्राथमिकता स्तर, 2030, वित्तीय स्वीकृति, अक्षांश मान, देशांतर मान
+            </code>
+        </div>
+    </section>
+
+    <!-- PAGE 2: RULES ENGINE OUTPUT -->
+    <section id="sect-rules" class="section">
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-value" id="stat-total">0</div>
+                <div class="stat-label">Total Records</div>
+            </div>
+            <div class="stat-card stat-accept">
+                <div class="stat-value" id="stat-accept">0</div>
+                <div class="stat-label">ACCEPT</div>
+            </div>
+            <div class="stat-card stat-funded">
+                <div class="stat-value" id="stat-funded">0</div>
+                <div class="stat-label">FUNDED</div>
+            </div>
+            <div class="stat-card stat-review">
+                <div class="stat-value" id="stat-review">0</div>
+                <div class="stat-label">REVIEW</div>
+                <div class="rule-breakdown" id="break-review"></div>
+            </div>
+            <div class="stat-card stat-reject">
+                <div class="stat-value" id="stat-reject">0</div>
+                <div class="stat-label">REJECT</div>
+                <div class="rule-breakdown" id="break-reject"></div>
+            </div>
+            <div class="stat-card stat-fast">
+                <div class="stat-value" id="stat-ft">0</div>
+                <div class="stat-label">⚡ Fast-Track</div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-title">Detailed Rule Evaluation Matrix</div>
+            
+            <div class="filters-bar">
+                <div class="filter-group">
+                    <label>Status</label>
+                    <select id="f-status" onchange="filterRulesTable()">
+                        <option value="ALL">All Statuses</option>
+                        <option value="ACCEPT">ACCEPT</option>
+                        <option value="FUNDED">FUNDED</option>
+                        <option value="REVIEW">REVIEW</option>
+                        <option value="REJECT">REJECT</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label>District</label>
+                    <select id="f-dist" onchange="filterRulesTable()">
+                        <option value="ALL">All Districts</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label>Code</label>
+                    <select id="f-code" onchange="filterRulesTable()">
+                        <option value="ALL">All Codes</option>
+                    </select>
+                </div>
+                <div class="filter-group" style="margin-left: auto;">
+                    <label>Showing</label>
+                    <span id="visible-count" style="font-weight: 700; font-size: 0.875rem;">0 rows</span>
+                </div>
+            </div>
+
+            <div class="table-container" style="max-height: 600px; overflow-y: auto;">
+                <table>
+                    <thead style="position: sticky; top: 0; z-index: 10;">
+                        <tr>
+                            <th>GP Name</th>
+                            <th>Item</th>
+                            <th>Priority</th>
+                            <th>Qty 2030</th>
+                            <th>Funded</th>
+                            <th>Scheme</th>
+                            <th>Final Status</th>
+                            <th>Code</th>
+                            <th>Failure Reason</th>
+                        </tr>
+                    </thead>
+                    <tbody id="rules-tbody">
+                        <!-- Injected JS -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <!-- PAGE 3: CNI RANKING -->
+    <section id="sect-cni" class="section">
+        
+        <div class="cni-grid">
+            <!-- Left Column: Summary Bands -->
+            <div>
+                <div class="card-title">Composite Need Index Summary</div>
+                <div class="band-card band-critical">
+                    <div>
+                        <div class="band-name">🔴 CRITICAL GPs</div>
+                        <div style="font-size: 0.75rem; opacity: 0.9; margin-top: 2px;">CNI Score 70 - 100</div>
+                    </div>
+                    <div class="band-val" id="cni-count-crit">0</div>
+                </div>
+                
+                <div class="band-card band-moderate">
+                    <div>
+                        <div class="band-name">🟡 MODERATE GPs</div>
+                        <div style="font-size: 0.75rem; opacity: 0.9; margin-top: 2px;">CNI Score 40 - 69</div>
+                    </div>
+                    <div class="band-val" id="cni-count-mod">0</div>
+                </div>
+
+                <div class="band-card band-ontrack">
+                    <div>
+                        <div class="band-name">🟢 ON TRACK GPs</div>
+                        <div style="font-size: 0.75rem; opacity: 0.9; margin-top: 2px;">CNI Score 0 - 39</div>
+                    </div>
+                    <div class="band-val" id="cni-count-track">0</div>
+                </div>
+
+                <div class="card" style="margin-top: 1.5rem;">
+                    <div class="card-title" style="font-size: 0.9rem;">Top 10 Need-Based Gram Panchayats</div>
+                    <div id="chart-container">
+                        <canvas id="cniChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column: Ranking Table -->
+            <div class="card">
+                <div class="card-title">
+                    GP Ranking Table
+                    <span style="font-size: 0.7rem; color: var(--text-muted); font-weight: 400;">(Calculated from accepted & fast-track records only)</span>
+                </div>
+                
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Rank</th>
+                                <th>GP Name</th>
+                                <th>District</th>
+                                <th style="text-align: center;">Valid Aspirations</th>
+                                <th style="text-align: center;">CNI Score</th>
+                                <th>Band Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="cni-tbody">
+                            <!-- Injected JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </section>
+
+</main>
+
+<script>
+    // Global State Variables
+    let rawData = [];
+    let evaluatedData = [];
+    let cniRanking = [];
+    let chartInstance = null;
+
+    const REQUIRED_HINDI_HEADERS = [
+        "जिला", "ब्लॉक", "ग्राम पंचायत", "सब-इंडिकेटर्स", "प्राथमिकता स्तर", 
+        "2030", "2030-35", "2035-47", "वित्तीय स्वीकृति", "योजना का नाम", 
+        "अक्षांश मान", "देशांतर मान"
+    ];
+
+    const CRITICAL_MIN_HEADERS = [
+        "जिला", "ब्लॉक", "ग्राम पंचायत", "सब-इंडिकेटर्स", "प्राथमिकता स्तर", "2030", 
+        "वित्तीय स्वीकृति", "अक्षांश मान", "देशांतर मान"
+    ];
+
+    // UI Navigation
+    function switchTab(tabId) {
+        document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+        document.getElementById('sect-' + tabId).classList.add('active');
+
+        document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+        document.getElementById('nav-' + tabId).classList.add('active');
+    }
+
+    // File Handling & Validation
+    const dropZone = document.getElementById('drop-zone');
+    ['dragenter', 'dragover'].forEach(e => {
+        dropZone.addEventListener(e, (evt) => { evt.preventDefault(); dropZone.classList.add('drag-over'); });
+    });
+    ['dragleave', 'drop'].forEach(e => {
+        dropZone.addEventListener(e, (evt) => { evt.preventDefault(); dropZone.classList.remove('drag-over'); });
+    });
+    dropZone.addEventListener('drop', (evt) => {
+        const files = evt.dataTransfer.files;
+        if(files.length) processFile(files[0]);
+    });
+
+    function handleFileSelect(event) {
+        if(event.target.files.length) processFile(event.target.files[0]);
+    }
+
+    function processFile(file) {
+        const statusDiv = document.getElementById('upload-status');
+        statusDiv.className = 'validation-status';
+        statusDiv.innerText = "Parsing CSV file...";
+        
+        Papa.parse(file, {
+            header: true,
+            skipEmptyLines: true,
+            encoding: "UTF-8",
+            complete: function(results) {
+                const headers = results.meta.fields || [];
+                
+                // Check critical overlap
+                const foundCount = CRITICAL_MIN_HEADERS.filter(h => headers.includes(h)).length;
+                
+                if (foundCount < 9) {
+                    statusDiv.classList.add('error');
+                    statusDiv.innerText = `Error: Invalid file — only found ${foundCount}/9 required columns. Please use a valid Rajdhara CSV export.`;
+                    document.getElementById('btn-process').disabled = true;
+                } else {
+                    rawData = results.data;
+                    statusDiv.classList.add('success');
+                    statusDiv.innerText = `Successfully parsed ${rawData.length} rows! Found critical headers. Ready to process.`;
+                    document.getElementById('btn-process').disabled = false;
+                }
+            }
+        });
+    }
+
+    // 8 RULES ENGINE IMPLEMENTATION
+    function processData() {
+        evaluatedData = [];
+        
+        // Stats Counters
+        let counts = {
+            total: rawData.length, accept: 0, funded: 0, review: 0, reject: 0, fastTrack: 0
+        };
+        let ruleCounts = { review: {}, reject: {} };
+        let seenMap = new Map(); // For Duplicate Tracking (GP + Item)
+
+        rawData.forEach((row, index) => {
+            let evalResult = {
+                id: index + 1,
+                gp: row['ग्राम पंचायत'] || "UNKNOWN",
+                district: row['जिला'] || "UNKNOWN",
+                item: row['सब-इंडिकेटर्स'] || "NO ITEM",
+                priority: row['प्राथमिकता स्तर'] || 0,
+                qty2030: parseFloat(row['2030']) || 0,
+                qtyTotal: (parseFloat(row['2030'])||0) + (parseFloat(row['2030-35'])||0) + (parseFloat(row['2035-47'])||0),
+                isFunded: (row['वित्तीय स्वीकृति'] || "").toString().toUpperCase().trim() === "YES",
+                scheme: row['योजना का नाम'] || "",
+                lat: parseFloat(row['अक्षांश मान']),
+                lng: parseFloat(row['देशांतर मान']),
+                
+                status: 'ACCEPT', // Default
+                code: '',
+                reason: '',
+                isFastTrack: false
+            };
+
+            // Sector Keywords check upfront for R8
+            const textString = ((evalResult.item) + " " + (row['Indicator'] || "")).toLowerCase();
+            const ftKeywords = ["जल", "water", "स्वास्थ्य", "health", "स्वच्छता", "sanitation"];
+            if (ftKeywords.some(k => textString.includes(k))) {
+                evalResult.isFastTrack = true;
+            }
+
+            let logs = []; // Stores accumulated REVIEW logs
+
+            // --- RULE 1: DATA INTEGRITY ---
+            const reqFields = ['जिला', 'ब्लॉक', 'ग्राम पंचायत', 'सब-इंडिकेटर्स'];
+            let missing = reqFields.find(f => !row[f] || row[f].toString().trim() === "");
+            if (missing) {
+                evalResult.status = 'REJECT';
+                evalResult.code = 'R1-NULL';
+                evalResult.reason = `Missing required field: [${missing}] — complete data entry in Rajdhara before re-import`;
+            }
+            
+            if (evalResult.status !== 'REJECT' && evalResult.qtyTotal === 0) {
+                evalResult.status = 'REJECT';
+                evalResult.code = 'R1-ZERQTY';
+                evalResult.reason = "All target year quantities are zero — set target quantity for at least one planning year (2030/2035/2047)";
+            }
+
+            // --- RULE 2: GIS VALIDATION ---
+            if (evalResult.status !== 'REJECT') {
+                if (isNaN(evalResult.lat) || isNaN(evalResult.lng) || evalResult.lat === 0 || evalResult.lng === 0) {
+                    logs.push({lvl:'REVIEW', code:'R2-NOGIS', txt:"GIS coordinates not available or are zero — field officer must submit GPS coordinates via Rajdhara mobile app"});
+                } else if (evalResult.lat < 23 || evalResult.lat > 30 || evalResult.lng < 69 || evalResult.lng > 79) {
+                    evalResult.status = 'REJECT';
+                    evalResult.code = 'R2-BADGIS';
+                    evalResult.reason = "Coordinates outside Rajasthan geographic bounds (Lat: 23-30°N, Lng: 69-79°E) — re-capture GPS in field";
+                }
+            }
+
+            // --- RULE 3: POPULATION NORM ---
+            if (evalResult.status !== 'REJECT') {
+                logs.push({lvl:'REVIEW', code:'R3-POPNORM', txt:"Population norm could not be validated — baseline GP population data is not available in the current dataset. Manual review required."});
+            }
+
+            // --- RULE 4: SCHEME AVAILABILITY ---
+            if (evalResult.status !== 'REJECT') {
+                if (evalResult.isFunded && (!evalResult.scheme || evalResult.scheme.toString().trim() === "")) {
+                    logs.push({lvl:'REVIEW', code:'R4-NOSCM', txt:"Funded YES but no scheme name provided — add scheme name in Rajdhara funded items section"});
+                }
+            }
+
+            // --- RULE 5: PRIORITY ALIGNMENT ---
+            if (evalResult.status !== 'REJECT') {
+                if (evalResult.priority == 0 && evalResult.qty2030 > 0) {
+                    logs.push({lvl:'REVIEW', code:'R5-P0Y30', txt:"Priority level 0 (lowest) assigned to a 2030 target — upgrade priority to 2 if genuinely needed by 2030"});
+                }
+            }
+
+            // --- RULE 6: BUDGET CEILING ---
+            if (evalResult.status !== 'REJECT') {
+                if (evalResult.qty2030 > 500) {
+                    logs.push({lvl:'REVIEW', code:'R6-BIGBGT', txt:"Estimated budget may exceed Rs 50 Crore threshold — submit to District Planning Committee as separate project"});
+                }
+            }
+
+            // --- RULE 7: DUPLICATE DETECTION ---
+            if (evalResult.status !== 'REJECT') {
+                const compositeKey = `${evalResult.gp}|${evalResult.item}`.trim().toLowerCase();
+                if (seenMap.has(compositeKey)) {
+                    const firstRow = seenMap.get(compositeKey);
+                    logs.push({lvl:'REVIEW', code:'R7-DUPL', txt:`Duplicate entry — same item in same GP already recorded (Record #${firstRow}). Review both records; merge quantities or confirm separate need.`});
+                } else {
+                    seenMap.set(compositeKey, evalResult.id);
+                }
+            }
+
+            // --- RULE 8: FAST TRACK LOGIC ---
+            // Handled upfront (evalResult.isFastTrack)
+
+            // FINAL STATUS COMPILER
+            if (evalResult.status !== 'REJECT') {
+                // Check accumulated reviews
+                if (logs.length > 0) {
+                    // If Fast Track, override REVIEW -> ACCEPT
+                    if (evalResult.isFastTrack) {
+                        evalResult.status = evalResult.isFunded ? 'FUNDED' : 'ACCEPT';
+                        // Keep logs but mark code special
+                        evalResult.code = 'R8-FASTTRACK';
+                        evalResult.reason = "⚡ Critical sector fast-tracked per Manthaan OS R8 baseline gap rule. (Original flags: " + logs.map(l => l.code).join(', ') + ")";
+                    } else {
+                        evalResult.status = 'REVIEW';
+                        // Pick the worst/first non-R3 review code for display if multiples exist
+                        let primaryLog = logs.find(l => l.code !== 'R3-POPNORM') || logs[0];
+                        evalResult.code = primaryLog.code;
+                        evalResult.reason = primaryLog.txt;
+                    }
+                } else {
+                    // Passed all perfectly
+                    evalResult.status = evalResult.isFunded ? 'FUNDED' : 'ACCEPT';
+                    evalResult.code = 'PASS';
+                    evalResult.reason = 'Record fully compliant';
+                }
+            }
+
+            // Tally globally
+            if (evalResult.status === 'ACCEPT') counts.accept++;
+            if (evalResult.status === 'FUNDED') counts.funded++;
+            if (evalResult.status === 'REVIEW') counts.review++;
+            if (evalResult.status === 'REJECT') counts.reject++;
+            if (evalResult.isFastTrack) counts.fastTrack++;
+
+            // Aggregate Code tallies
+            let targetCountObj = evalResult.status === 'REVIEW' ? ruleCounts.review : ruleCounts.reject;
+            if (evalResult.status === 'REVIEW' || evalResult.status === 'REJECT') {
+                targetCountObj[evalResult.code] = (targetCountObj[evalResult.code] || 0) + 1;
+            }
+
+            evaluatedData.push(evalResult);
+        });
+
+        // Update UI stats
+        document.getElementById('stat-total').innerText = counts.total.toLocaleString();
+        document.getElementById('stat-accept').innerText = counts.accept.toLocaleString();
+        document.getElementById('stat-funded').innerText = counts.funded.toLocaleString();
+        document.getElementById('stat-review').innerText = counts.review.toLocaleString();
+        document.getElementById('stat-reject').innerText = counts.reject.toLocaleString();
+        document.getElementById('stat-ft').innerText = counts.fastTrack.toLocaleString();
+
+        // Breakdown Text Injector
+        document.getElementById('break-review').innerHTML = Object.entries(ruleCounts.review).map(([k,v]) => `${k}: ${v}`).join('<br>');
+        document.getElementById('break-reject').innerHTML = Object.entries(ruleCounts.reject).map(([k,v]) => `${k}: ${v}`).join('<br>');
+
+        // Populate Select Option lists
+        const districts = [...new Set(evaluatedData.map(d => d.district))].sort();
+        const codes = [...new Set(evaluatedData.map(d => d.code))].sort();
+        
+        const dSel = document.getElementById('f-dist');
+        dSel.innerHTML = '<option value="ALL">All Districts</option>' + districts.map(d => `<option value="${d}">${d}</option>`).join('');
+        
+        const cSel = document.getElementById('f-code');
+        cSel.innerHTML = '<option value="ALL">All Codes</option>' + codes.map(c => `<option value="${c}">${c}</option>`).join('');
+
+        // Switch nav availablility
+        document.getElementById('nav-rules').disabled = false;
+        document.getElementById('nav-cni').disabled = false;
+
+        // Render table
+        filterRulesTable();
+
+        // RUN CNI CALCULATIONS
+        runCNIEngine();
+
+        // Auto switch tabs to show progress
+        switchTab('rules');
+    }
+
+    // Table Renderer with Filter hook
+    function filterRulesTable() {
+        const statF = document.getElementById('f-status').value;
+        const distF = document.getElementById('f-dist').value;
+        const codeF = document.getElementById('f-code').value;
+
+        const filtered = evaluatedData.filter(d => {
+            if (statF !== 'ALL' && d.status !== statF) return false;
+            if (distF !== 'ALL' && d.district !== distF) return false;
+            if (codeF !== 'ALL' && d.code !== codeF) return false;
+            return true;
+        });
+
+        document.getElementById('visible-count').innerText = filtered.length.toLocaleString() + ' rows';
+
+        const tbody = document.getElementById('rules-tbody');
+        // Limit table rendering to top 1000 rows for frontend DOM sanity, browser performance
+        const displayBatch = filtered.slice(0, 1000);
+
+        tbody.innerHTML = displayBatch.map(d => {
+            const badgeClass = `badge-${d.status.toLowerCase()}`;
+            const reasonClass = d.status === 'REJECT' ? 'txt-red' : (d.status === 'REVIEW' ? 'txt-amber' : '');
+            const ftSpan = d.isFastTrack ? '<br><span class="badge badge-ft" style="margin-top:4px">⚡ Fast-Track</span>' : '';
+            
+            return `
+                <tr>
+                    <td style="font-weight:600;">${d.gp}</td>
+                    <td>${d.item}</td>
+                    <td style="text-align:center;">${d.priority}</td>
+                    <td style="text-align:center;">${d.qty2030}</td>
+                    <td style="text-align:center;">${d.isFunded ? 'YES' : 'NO'}</td>
+                    <td>${d.scheme || '—'}</td>
+                    <td><span class="badge ${badgeClass}">${d.status}</span>${ftSpan}</td>
+                    <td style="font-family:monospace; font-weight:bold;">${d.code || '—'}</td>
+                    <td><div class="reason-text ${reasonClass}">${d.reason || ''}</div></td>
+                </tr>
+            `;
+        }).join('');
+    }
+
+    // --- CNI CALCULATION ENGINE ---
+    function runCNIEngine() {
+        // Only filter Accepted, Funded, or FastTrack
+        const validRecs = evaluatedData.filter(d => d.status === 'ACCEPT' || d.status === 'FUNDED' || d.code === 'R8-FASTTRACK');
+        
+        // Group By GP
+        const gpGroups = {};
+        validRecs.forEach(r => {
+            if (!gpGroups[r.gp]) {
+                gpGroups[r.gp] = { 
+                    name: r.gp, 
+                    district: r.district, 
+                    count: 0,
+                    unfundedCount: 0,
+                    priority1Count: 0,
+                    sectors: {
+                        health:0, education:0, water:0, sanitation:0, roads:0, 
+                        electricity:0, agriculture:0, banking:0, housing:0, governance:0, environment:0
+                    }
+                };
+            }
+            
+            const g = gpGroups[r.gp];
+            g.count++;
+            if (!r.isFunded) g.unfundedCount++;
+            if (r.priority == 1 || r.priority == "1") g.priority1Count++;
+
+            // Sector matching via keywords on item text
+            const text = (r.item).toLowerCase();
+            
+            if (["स्वास्थ्य", "health", "phc", "chc", "ayush", "clinic", "अस्पताल"].some(k => text.includes(k))) g.sectors.health++;
+            else if (["शिक्षा", "school", "आंगनवाड़ी", "iti", "college"].some(k => text.includes(k))) g.sectors.education++;
+            else if (["जल", "water", "handpump", "tubewell", "pipeline", "jjm"].some(k => text.includes(k))) g.sectors.water++;
+            else if (["स्वच्छता", "sanitation", "toilet", "sbm", "sewerage"].some(k => text.includes(k))) g.sectors.sanitation++;
+            else if (["सड़क", "road", "pmgsy"].some(k => text.includes(k))) g.sectors.roads++;
+            else if (["बिजली", "electricity", "solar"].some(k => text.includes(k))) g.sectors.electricity++;
+            else if (["कृषि", "agriculture", "farm", "irrigation", "pmksy"].some(k => text.includes(k))) g.sectors.agriculture++;
+            else if (["बैंक", "banking", "pmjdy"].some(k => text.includes(k))) g.sectors.banking++;
+            else if (["आवास", "housing", "pmay"].some(k => text.includes(k))) g.sectors.housing++;
+            else if (["शासन", "governance", "e-mitra", "cctv"].some(k => text.includes(k))) g.sectors.governance++;
+            else if (["पर्यावरण", "environment", "plantation"].some(k => text.includes(k))) g.sectors.environment++;
+        });
+
+        const WEIGHTS = {
+            health: 0.22, education: 0.22, water: 0.13, sanitation: 0.10, roads: 0.11,
+            electricity: 0.07, agriculture: 0.07, banking: 0.04, housing: 0.08, governance: 0.04, environment: 0.02
+        };
+
+        cniRanking = Object.values(gpGroups).map(g => {
+            let baseCNI = 0;
+            // Sum of (count_in_sector / total) * 100 * weight
+            Object.keys(WEIGHTS).forEach(sectKey => {
+                const sectCount = g.sectors[sectKey];
+                const sectScore = (sectCount / g.count) * 100; // Capped naturally by ratio, maximum 100 if all aspirations are that sector
+                baseCNI += sectScore * WEIGHTS[sectKey];
+            });
+
+            let finalCNI = baseCNI;
+            // Adjustments
+            const unfundedRatio = g.unfundedCount / g.count;
+            const prioRatio = g.priority1Count / g.count;
+            
+            if (unfundedRatio > 0.5) finalCNI += 10;
+            if (prioRatio > 0.5) finalCNI += 5;
+
+            // Cap at 100
+            finalCNI = Math.min(100, finalCNI);
+
+            // Assign Band
+            let band = "ON TRACK";
+            if (finalCNI >= 70) band = "CRITICAL";
+            else if (finalCNI >= 40) band = "MODERATE";
+
+            return {
+                gp: g.name,
+                district: g.district,
+                aspirations: g.count,
+                cni: parseFloat(finalCNI.toFixed(2)),
+                band: band
+            };
+        });
+
+        // Sort descending by CNI Score
+        cniRanking.sort((a, b) => b.cni - a.cni);
+
+        // Render Outputs
+        const bandCounts = { CRITICAL: 0, MODERATE: 0, ONTRACK: 0 };
+        cniRanking.forEach(c => {
+            if(c.band === 'CRITICAL') bandCounts.CRITICAL++;
+            else if(c.band === 'MODERATE') bandCounts.MODERATE++;
+            else bandCounts.ONTRACK++;
+        });
+
+        document.getElementById('cni-count-crit').innerText = bandCounts.CRITICAL;
+        document.getElementById('cni-count-mod').innerText = bandCounts.MODERATE;
+        document.getElementById('cni-count-track').innerText = bandCounts.ONTRACK;
+
+        // Inject Table Rows
+        const tbody = document.getElementById('cni-tbody');
+        tbody.innerHTML = cniRanking.map((c, idx) => {
+            let pillClass = c.band === 'CRITICAL' ? 'pill-crit' : (c.band === 'MODERATE' ? 'pill-mod' : 'pill-track');
+            return `
+                <tr>
+                    <td style="font-weight:800; color:var(--text-muted);">#${idx+1}</td>
+                    <td style="font-weight:700; color:var(--navy);">${c.gp}</td>
+                    <td style="color:var(--text-muted);">${c.district}</td>
+                    <td style="text-align:center; font-weight:600;">${c.aspirations}</td>
+                    <td style="text-align:center; font-size:1rem; font-weight:800; color:var(--navy);">${c.cni}</td>
+                    <td><span class="cni-pill ${pillClass}">${c.band}</span></td>
+                </tr>
+            `;
+        }).join('');
+
+        // Init Chart.js Top 10
+        initChart(cniRanking.slice(0, 10));
+    }
+
+    function initChart(topData) {
+        const ctx = document.getElementById('cniChart').getContext('2d');
+        
+        if (chartInstance) {
+            chartInstance.destroy();
+        }
+
+        chartInstance = new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: topData.map(d => d.gp),
+                datasets: [{
+                    label: 'Composite Need Index (CNI)',
+                    data: topData.map(d => d.cni),
+                    backgroundColor: topData.map(d => d.band === 'CRITICAL' ? '#ef4444' : '#f59e0b'),
+                    borderRadius: 4,
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                indexAxis: 'y',
+                scales: {
+                    x: { 
+                        beginAtZero: true, 
+                        max: 100,
+                        grid: { display: false },
+                        title: { display: true, text: 'CNI Score', font: { weight: '600'} }
+                    },
+                    y: {
+                        grid: { display: false },
+                        ticks: { font: { family: "'Noto Sans Devanagari', 'Inter'" } }
+                    }
+                },
+                plugins: {
+                    legend: { display: false }
+                }
+            }
+        });
+    }
+
+</script>
+
+</body>
+</html>

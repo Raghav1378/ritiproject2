@@ -47,26 +47,30 @@ export default function ResultsTab({ summary, records, onExport }: ResultsTabPro
   return (
     <div>
       {/* Summary Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-8">
-        <div className="card text-center">
-          <div className="text-3xl font-bold text-gray-800">{summary.total}</div>
-          <div className="text-gray-600 text-sm mt-1">Total Records</div>
+      <div className="grid grid-cols-2 md:grid-cols-6 gap-4 mb-8">
+        <div className="card text-center bg-white shadow-sm">
+          <div className="text-3xl font-black text-gray-800">{summary.total}</div>
+          <div className="text-gray-600 text-xs font-bold uppercase mt-1">Total</div>
         </div>
-        <div className="card text-center">
-          <div className="text-3xl font-bold text-green-600">{summary.accept}</div>
-          <div className="text-gray-600 text-sm mt-1">Accepted</div>
+        <div className="card text-center bg-green-50 border-green-100 shadow-sm">
+          <div className="text-3xl font-black text-green-600">{summary.accept}</div>
+          <div className="text-green-700 text-xs font-bold uppercase mt-1">Accepted</div>
         </div>
-        <div className="card text-center">
-          <div className="text-3xl font-bold text-yellow-600">{summary.review}</div>
-          <div className="text-gray-600 text-sm mt-1">In Review</div>
+        <div className="card text-center bg-blue-50 border-blue-100 shadow-sm">
+          <div className="text-3xl font-black text-blue-600">{summary.funded}</div>
+          <div className="text-blue-700 text-xs font-bold uppercase mt-1">Funded</div>
         </div>
-        <div className="card text-center">
-          <div className="text-3xl font-bold text-red-600">{summary.reject}</div>
-          <div className="text-gray-600 text-sm mt-1">Rejected</div>
+        <div className="card text-center bg-yellow-50 border-yellow-100 shadow-sm">
+          <div className="text-3xl font-black text-yellow-600">{summary.review}</div>
+          <div className="text-yellow-700 text-xs font-bold uppercase mt-1">Review</div>
         </div>
-        <div className="card text-center">
-          <div className="text-3xl font-bold text-blue-600">{summary.funded}</div>
-          <div className="text-gray-600 text-sm mt-1">Funded</div>
+        <div className="card text-center bg-red-50 border-red-100 shadow-sm">
+          <div className="text-3xl font-black text-red-600">{summary.reject}</div>
+          <div className="text-red-700 text-xs font-bold uppercase mt-1">Rejected</div>
+        </div>
+        <div className="card text-center bg-purple-50 border-purple-100 shadow-sm">
+          <div className="text-3xl font-black text-purple-600">{summary.fastTrack || 0}</div>
+          <div className="text-purple-700 text-xs font-bold uppercase mt-1 flex items-center justify-center gap-1">⚡ Fast-Track</div>
         </div>
       </div>
 

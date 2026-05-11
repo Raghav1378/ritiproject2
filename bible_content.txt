@@ -1,0 +1,2012 @@
+Manthaan OS  —  Technical Architecture & Engineering Bible          CONFIDENTIAL  |  Aasvaa Innovation Labs  |  April 2026
+
+AASVAA INNOVATION LABS
+
+Manthaan OS
+
+Planning Intelligence Platform
+
+Technical Architecture & Engineering Bible
+
+RITI  |  Viksit Rajasthan @ 2047  |  Aspiration Intelligence Engine
+
+
+
+
+
+Document Type
+
+Technical Architecture & Engineering Bible
+
+Version
+
+1.0  |  April 2026
+
+Prepared By
+
+Aasvaa Innovation Labs, Jaipur
+
+For
+
+RITI, DoIT&C, Rajasthan Government  —  Manthaan OS Engineering Team
+
+Platform
+
+Manthaan OS  —  Viksit Rajasthan @ 2047  |  gemini-3-flash-preview
+
+Classification
+
+Confidential  |  Internal Engineering Reference
+
+
+
+
+
+
+Contents
+
+
+
+
+
+No.
+
+Section
+
+1.
+
+System Overview and Architecture
+
+2.
+
+Data Schema — Aspiration Record
+
+3.
+
+Rule Engine — 8 Filtering Rules (Full Specification)
+
+4.
+
+CNI Ranking Engine
+
+5.
+
+Budget Calculation Engine
+
+6.
+
+GIS Integration — Step by Step
+
+7.
+
+Talk to Data — AI Context Layer
+
+8.
+
+Report Generation Engine
+
+9.
+
+Data Upload and API Integration
+
+10.
+
+Manthaan OS Replication Framework
+
+11.
+
+Non-Technical Glossary
+
+
+
+
+
+
+1.   System Overview and Architecture
+
+
+
+
+
+Manthaan OS is a sovereign AI planning intelligence platform built by Aasvaa Innovation Labs for the Government of Rajasthan. In the RITI deployment, it operates as the AI intelligence and decision support layer on top of the Viksit Rajasthan @ 2047 data infrastructure maintained by the Department of IT and Communications (DoIT&C).
+
+The system ingests GP and Ward aspiration data from the Rajdhara portal, runs it through an 8-rule filtering engine, computes a Composite Need Index (CNI) to rank 14,404 Gram Panchayats, calculates budget requirements using Budget 2026-27 unit costs, maps all aspirations to GIS coordinates, and generates bilingual planning reports via the Manthaan AI engine.
+
+
+
+1.1   5-Layer Architecture
+
+Layer
+
+Name
+
+Description
+
+Technology
+
+Layer 0
+
+Manthaan OS Core
+
+Rule Engine, CNI Ranking, Budget Calculator, AI connector, GIS renderer. Department-agnostic. Reusable across Health, Agriculture, Police, Revenue.
+
+HTML/JS + Gemini API
+
+Layer 1
+
+RITI Domain Data
+
+GP/Ward aspiration data, Rajdhara API, DoIT&C dashboard integration. 14,404 GPs + 14,000 Urban Wards. 11 sectors, 171 aspiration item types.
+
+Rajdhara Portal + Excel Export
+
+Layer 2
+
+Data Connectors
+
+Aspiration Excel (Rajdhara export), Baseline GP/Ward form data, GIS coordinates (lat/lng), Budget 2026-27 unit costs, Scheme database.
+
+Excel .xlsx / REST API
+
+Layer 3
+
+Output Layer
+
+Filtered aspiration tables, GP rankings, Budget estimates, GIS maps, AI-generated bilingual reports, Print-ready PDFs.
+
+HTML + Print CSS + PDF
+
+Layer 4
+
+Replication Frame
+
+LegalOS (Police), HealthOS (Medical), AgriOS (Agriculture), RevenueOS (Land). Same architecture, different domain data.
+
+Same Manthaan OS engine
+
+1.2   Data Flow (End to End)
+
+The complete data journey from field entry to planning output moves through six stages. The Gram Panchayat or Ward administrator fills in aspiration data through the Rajdhara portal maintained by DoIT&C. This data is exported as Excel files containing 11 sector categories, up to 171 aspiration item types, priority levels, target year quantities (2030, 2035, 2047), scheme funding status, and GPS coordinates. The Manthaan OS tool ingests this data, runs the 8-rule filtering engine, computes CNI rankings, calculates budgets, renders GIS maps, and produces reports. At each stage, the AI engine (Manthaan AI, powered by gemini-3-flash-preview) can answer questions in Hindi or English about the entire dataset.
+
+
+
+
+
+
+2.   Data Schema  —  Aspiration Record
+
+
+
+
+
+Every aspiration is stored as a record with the following fields. Fields marked as Computed are derived by the Manthaan OS engine and not present in the source Excel. All Hindi column names match the exact column headers from the Rajdhara portal export.
+
+
+
+Field
+
+Hindi Column
+
+Type
+
+Description
+
+Rule
+
+Notes
+
+id
+
+[System]
+
+Integer
+
+Internal unique identifier. Auto-incremented from Rajdhara Unique ID.
+
+—
+
+—
+
+rajdhara_ref
+
+राजधारा संदर्भ संख्या
+
+String
+
+Full Rajdhara portal reference, format: मुख/SU/SUR/XXXXX. Used for deduplication in Rule R7.
+
+R7 duplicate check
+
+Required for traceability
+
+district
+
+जिला
+
+String
+
+One of 41 Rajasthan districts. Mandatory. Maps to zone classification.
+
+R1: null = REJECT
+
+41 districts
+
+block
+
+ब्लॉक
+
+String
+
+Administrative block (457 total in Rajasthan). Used for GP clustering.
+
+R1: null = REJECT
+
+457 blocks
+
+gp
+
+ग्राम पंचायत
+
+String
+
+GP name. Must match official Rajasthan GP list. Key for CNI aggregation.
+
+R1: null = REJECT
+
+14,404 GPs
+
+sector
+
+सूचक (Indicator)
+
+String
+
+One of 11 sector categories from the aspiration form. Used for sector-level analytics.
+
+—
+
+11 sectors
+
+dept
+
+Department
+
+String
+
+Responsible government department. Determines scheme eligibility.
+
+—
+
+32 departments
+
+item
+
+Sub-Indicator
+
+String
+
+Specific aspiration item text. Matched to unit cost table for budget calculation.
+
+R1: null = REJECT
+
+171 item types
+
+priority
+
+प्राथमिकता स्तर
+
+Integer 0/1/2
+
+Priority level: 1=High, 2=Medium, 0=Low. Affects CNI zone adjustment and R5 rule.
+
+R5: P0 with 2030 target = REVIEW
+
+—
+
+qty_2030
+
+2030
+
+Integer
+
+Target quantity to be achieved by 2030 (Phase I). Used for Phase I budget.
+
+R1: must have qty>0 in at least one year
+
+—
+
+qty_2035
+
+2030-35
+
+Integer
+
+Target quantity for 2030-2035 period (Phase II). Additional to 2030 qty.
+
+—
+
+—
+
+qty_2047
+
+2035-47
+
+Integer
+
+Target quantity for 2035-2047 (Vision). Long-term planning horizon.
+
+—
+
+—
+
+funded
+
+वित्तीय स्वीकृति
+
+YES/NO
+
+Whether scheme/budget funding is identified (YES) or requires fresh allocation (NO).
+
+R4: YES without scheme = REVIEW
+
+—
+
+scheme
+
+योजना का नाम
+
+String
+
+Scheme name if funded. E.g., JJM, NHM, PMGSY, SBM, PMKSY. Cross-referenced with scheme database.
+
+R4: required if funded=YES
+
+—
+
+lat
+
+अक्षांश मान
+
+Float
+
+GPS latitude from Rajdhara. Valid range: 23 to 30 degrees North.
+
+R2: null=REVIEW, out of range=REJECT
+
+Rajasthan: 23-30N
+
+lng
+
+देशांतर मान
+
+Float
+
+GPS longitude from Rajdhara. Valid range: 69 to 79 degrees East.
+
+R2: null=REVIEW, out of range=REJECT
+
+Rajasthan: 69-79E
+
+estimated_budget
+
+[Computed]
+
+Float (Rs)
+
+Unit Cost × Quantity. Computed for each target year separately.
+
+R6: >Rs 50 Crore = escalate to DPC
+
+—
+
+status
+
+[Computed]
+
+ACCEPT/REVIEW/REJECT/FUNDED
+
+Final status assigned by Rule Engine after all 8 rules evaluated in sequence.
+
+All 8 rules
+
+See Section 3
+
+status_code
+
+[Computed]
+
+String
+
+Specific rule code triggering the status. E.g., R2-NOGIS, R3-EXCESS, R6-BIGBGT.
+
+—
+
+See Section 3
+
+cni
+
+[Computed at GP level]
+
+Float 0-100
+
+Composite Need Index. Computed per GP by aggregating all aspiration data.
+
+—
+
+See Section 4
+
+
+
+
+
+
+3.   Rule Engine  —  8 Filtering Rules
+
+
+
+
+
+Every aspiration record is evaluated against 8 rules in sequence. Rules are evaluated in order R1 through R8. The first REJECT rule stops evaluation and assigns the REJECT status. REVIEW rules are accumulated — if no REJECT is encountered, the worst REVIEW condition sets the final status. If all rules return ACCEPT, the record is marked ACCEPT (or FUNDED if the funded field is YES).
+
+
+
+Decision Logic:  REJECT takes priority over REVIEW. REVIEW takes priority over ACCEPT.
+
+Funded Override:  Records passing all rules with funded=YES are assigned status FUNDED (a special accept state).
+
+First-fail:  Evaluation stops at the first REJECT. Remaining rules are not evaluated.
+
+Rule order matters:  R1 (data integrity) must pass before R3 (population norm) can run.
+
+
+
+⬡  R1  —  Data Integrity
+
+डेटा अखंडता  |  Manthaan OS Rule Engine
+
+
+
+Description
+
+Every aspiration must have a valid District, Block, GP name, Item, and at least one target year quantity greater than zero.
+
+
+
+Reject Conditions
+
+Review Conditions
+
+
+
+
+
+
+
+Rule Codes
+
+Code
+
+Condition
+
+Status
+
+Recommended Action
+
+R1-NULL
+
+Missing district, block, GP, or item
+
+REJECT
+
+Complete data entry in Rajdhara before re-import
+
+R1-ZERQTY
+
+All target year quantities are zero
+
+REJECT
+
+Set target quantity for at least one planning year
+
+
+
+Accept Conditions
+
+All required fields populated and at least one target year has quantity > 0
+
+
+
+
+⬡  R2  —  GIS Coordinate Validation
+
+जीआईएस निर्देशांक सत्यापन  |  Manthaan OS Rule Engine
+
+
+
+Description
+
+GIS coordinates (Latitude = अक्षांश मान, Longitude = देशांतर मान) are validated for presence and geographic accuracy within Rajasthan bounds.
+
+
+
+Reject Conditions
+
+Review Conditions
+
+
+
+
+
+
+
+Rule Codes
+
+Code
+
+Condition
+
+Status
+
+Recommended Action
+
+R2-NOGIS
+
+Lat/lng null or zero
+
+REVIEW
+
+Field officer to submit GPS coordinates via Rajdhara mobile app
+
+R2-BADGIS
+
+Coordinates outside Rajasthan bounds
+
+REJECT
+
+Re-capture GPS coordinates using device GPS in the field
+
+
+
+Accept Conditions
+
+Valid non-zero coordinates within Rajasthan geographic bounds
+
+
+
+
+⬡  R3  —  Population Norm Validation
+
+जनसंख्या मानक सत्यापन  |  Manthaan OS Rule Engine
+
+
+
+Description
+
+Quantity requested must not violate population-based service delivery norms. The norm varies by infrastructure type and zone (Plains vs Desert/Tribal).
+
+
+
+Reject Conditions
+
+Review Conditions
+
+
+
+
+
+
+
+Rule Codes
+
+Code
+
+Condition
+
+Status
+
+Recommended Action
+
+R3-EXCESS
+
+Qty > pop/norm + 1 buffer
+
+REJECT
+
+Review quantity against population size; reduce or justify
+
+R3-DSTLVL
+
+District-level item at GP level
+
+REVIEW
+
+Escalate item to District Collector; remove from GP aspiration
+
+
+
+Accept Conditions
+
+Quantity is within population norm for the item type
+
+
+
+
+⬡  R4  —  Scheme Availability Check
+
+योजना उपलब्धता जांच  |  Manthaan OS Rule Engine
+
+
+
+Description
+
+If an aspiration is marked as funded (वित्तीय स्वीकृति = YES), a scheme name must be provided. Funded without scheme name is flagged for verification.
+
+
+
+Reject Conditions
+
+Review Conditions
+
+
+
+
+
+
+
+Rule Codes
+
+Code
+
+Condition
+
+Status
+
+Recommended Action
+
+R4-NOSCM
+
+Funded YES but no scheme name
+
+REVIEW
+
+Add scheme name in Rajdhara funded items section
+
+
+
+Accept Conditions
+
+funded = NO (unfunded aspirations are always accepted on this rule)
+
+funded = YES with valid scheme name
+
+
+
+
+⬡  R5  —  Priority Alignment
+
+प्राथमिकता संरेखण  |  Manthaan OS Rule Engine
+
+
+
+Description
+
+Priority level must be consistent with target year. Priority 0 (lowest) items targeting 2030 (the nearest planning horizon) are flagged — this is likely a data entry inconsistency.
+
+
+
+Reject Conditions
+
+Review Conditions
+
+
+
+
+
+
+
+Rule Codes
+
+Code
+
+Condition
+
+Status
+
+Recommended Action
+
+R5-P0Y30
+
+Priority 0 with 2030 target
+
+REVIEW
+
+Upgrade priority to 2 if genuinely needed by 2030
+
+
+
+Accept Conditions
+
+Any other combination of priority and target year
+
+Priority 1 or 2 with any target year
+
+
+
+
+⬡  R6  —  Budget Ceiling Check
+
+बजट सीमा जांच  |  Manthaan OS Rule Engine
+
+
+
+Description
+
+Single-item budget at GP level must not exceed Rs 50 Crore. Items above this threshold are large infrastructure and must be escalated to the District Planning Committee or State-level planning.
+
+
+
+Reject Conditions
+
+Review Conditions
+
+
+
+
+
+
+
+Rule Codes
+
+Code
+
+Condition
+
+Status
+
+Recommended Action
+
+R6-BIGBGT
+
+Budget > Rs 50 Crore
+
+REVIEW  (escalate to DPC)
+
+Submit to District Planning Committee as separate project
+
+
+
+Accept Conditions
+
+Estimated budget below Rs 50 Crore
+
+
+
+
+⬡  R7  —  Duplicate Detection
+
+डुप्लिकेट पहचान  |  Manthaan OS Rule Engine
+
+
+
+Description
+
+The same item in the same GP should appear only once per planning cycle. Duplicate entries (same GP + same item) are flagged for consolidation review. The first occurrence passes; subsequent occurrences are flagged.
+
+
+
+Reject Conditions
+
+Review Conditions
+
+
+
+
+
+
+
+Rule Codes
+
+Code
+
+Condition
+
+Status
+
+Recommended Action
+
+R7-DUPL
+
+GP + item combination seen before in this dataset
+
+REVIEW  (merge or confirm separate need)
+
+Review both records; merge quantities or confirm separate need
+
+
+
+Accept Conditions
+
+First occurrence of item in a given GP
+
+
+
+
+⬡  R8  —  Baseline Gap Fast-Track
+
+आधारभूत अंतर फास्ट-ट्रैक  |  Manthaan OS Rule Engine
+
+
+
+Description
+
+Critical sector aspirations (Water, Health, Sanitation) are fast-tracked for acceptance. This rule overrides REVIEW status for these sectors when baseline data confirms a documented gap.
+
+
+
+Reject Conditions
+
+Review Conditions
+
+
+
+
+
+
+
+Rule Codes
+
+Code
+
+Condition
+
+Status
+
+Recommended Action
+
+—
+
+Not a rejection rule. Provides fast-track flag for critical sectors.
+
+ACCEPT (fast-track label added)
+
+No action required
+
+
+
+Accept Conditions
+
+Any aspiration in Water, Health, or Sanitation sector — fast-tracked regardless of baseline documentation
+
+All other sectors proceed normally
+
+
+
+
+
+
+4.   CNI Ranking Engine
+
+
+
+
+
+The Composite Need Index (CNI) ranks every GP and Urban Ward on a scale of 0 to 100. Higher CNI means higher infrastructure deficit and higher priority for intervention. CNI is computed at GP level by aggregating all accepted aspirations in that GP.
+
+
+
+4.1   CNI Formula
+
+CNI = Weighted Sum of Sector Gap Scores
+
+CNI = (Health × 22%) + (Education × 22%) + (Water × 13%) + (Sanitation × 10%) + (Roads × 11%) + (Electricity × 7%) + (Agriculture × 7%) + (Banking × 4%) + (Housing × 8%) + (Governance × 4%) + (Environment × 2%)
+
+Each sector gap score = (aspirations in sector / total GP aspirations) × 100, capped at 100.
+
+Unfunded ratio and Priority 1 ratio add 10% and 5% additional pressure respectively.
+
+Zone adjustments: Desert +20%, Tribal +15%, Urban: agriculture weight redistributed.
+
+4.2   Weight Matrix
+
+Sector
+
+Base Weight
+
+Key Indicators
+
+Zone Adjustment
+
+स्वास्थ्य (Health)
+
+22%
+
+SHC, PHC, CHC, AYUSH, SAM, NCD
+
+Desert/Tribal: +5%
+
+शिक्षा (Education)
+
+22%
+
+Anganwadi, Primary to Higher Secondary, ITI, College, Dropout
+
+Tribal: +5% for girls education
+
+जल (Water Supply)
+
+13%
+
+JJM FHTC, quality, recharge structures
+
+Desert: +5% (scarcity premium)
+
+स्वच्छता (Sanitation)
+
+10%
+
+ODF Plus, SLWM, sewerage
+
+Urban: +2% for sewerage
+
+सड़क (Roads)
+
+11%
+
+PMGSY, road type, bus distance
+
+Standard across zones
+
+बिजली (Electricity)
+
+7%
+
+Electrification, daily hours, solar
+
+Standard across zones
+
+कृषि (Agriculture)
+
+7%
+
+Irrigation, FPO, veterinary, mandi
+
+0% for Urban Wards — redistributed
+
+बैंकिंग (Banking)
+
+4%
+
+Branch, post office, PMJDY
+
+Standard across zones
+
+आवास (Housing)
+
+8%
+
+PMAY, pension, SHG, LPG
+
+Urban: +2% for PMAY-U
+
+शासन (Governance)
+
+4%
+
+Police, e-Mitra, GP bhawan, CCTV
+
+Urban: +4% for fire + CCTV
+
+पर्यावरण (Environment)
+
+2%
+
+Plantation, solar, wastewater
+
+Standard across zones
+
+4.3   CNI Bands
+
+Band
+
+CNI Range
+
+Interpretation
+
+Action Required
+
+CRITICAL
+
+70 to 100
+
+Severe multi-sector infrastructure deficit. GP or Ward needs immediate parallel intervention across Health, Water, Education and Roads simultaneously.
+
+Immediate District Collector review. Fast-track all P1 aspirations. State-level special package consideration.
+
+MODERATE
+
+40 to 69
+
+Sector-specific gaps exist. One or two sectors are significantly under-served. Targeted scheme convergence is the primary intervention path.
+
+Identify lead gap sector. Map to applicable central and state schemes. Set 2030 milestone targets.
+
+ON TRACK
+
+0 to 39
+
+GP or Ward meets most service delivery norms. Residual aspirations are enhancement-focused (solar, tourism, ITI, smart infrastructure) rather than basic gap-filling.
+
+Maintain existing services. Focus on aspirational 2035-2047 targets. Consider as pilot for innovative schemes.
+
+
+
+
+
+
+5.   Budget Calculation Engine
+
+
+
+
+
+Budget is computed per aspiration record by multiplying the target year quantity by the per-unit cost sourced from the Rajasthan Budget 2026-27 outlay document. Separate calculations are performed for 2030, 2035, and 2047 targets.
+
+
+
+5.1   Formula
+
+Budget (Phase I, 2030)  =  qty_2030  ×  Per Unit Cost (from Budget 2026-27)
+
+Budget (Phase II, 2035) =  qty_2035  ×  Per Unit Cost
+
+Budget (Vision, 2047)   =  qty_2047  ×  Per Unit Cost
+
+Total Budget  =  Sum of all three phases for the aspiration record
+
+State Fund  =  Total Budget × State Fund Ratio (from Budget 2026-27 outlay columns)
+
+Central Fund  =  Total Budget × Central Fund Ratio
+
+Funding Gap  =  Total Budget of all unfunded aspirations (funded = NO)
+
+5.2   Unit Cost Reference Table (Budget 2026-27)
+
+Costs sourced directly from Rajasthan Budget 2026-27 document. Unit costs are per-item benchmark costs for scheme processing.
+
+
+
+Item (Hindi)
+
+Unit
+
+Unit Cost
+
+Scheme
+
+Budget 2026-27 Outlay
+
+सिंचाई पाइपलाइन
+
+km
+
+Rs 18,000 per km
+
+PMKSY
+
+89 Cr state, 0 central
+
+फार्म पौंड (खेत तलाई)
+
+unit
+
+Rs 1.50 Lakh per unit
+
+PMKSY
+
+141 Cr state, 48 Cr central
+
+डिग्गी निर्माण
+
+unit
+
+Rs 3.50 Lakh per unit
+
+PMKSY
+
+215 Cr state only
+
+खेतों पर तारबंदी
+
+km
+
+Rs 1.20 Lakh per km
+
+State
+
+90 Cr state only
+
+सोलर पंप सेट
+
+unit
+
+Rs 2.50 Lakh per unit
+
+PM-KUSUM
+
+442 Cr state only
+
+ड्रिप/स्प्रिंकलर संयंत्र
+
+ha
+
+Rs 30,000 per ha
+
+PMKSY-PDMC
+
+540 Cr state, 360 Cr central
+
+ग्रीन हाउस
+
+sq.m
+
+Rs 1,200 per sq.m
+
+NHM-Horticulture
+
+—
+
+नवीन पशुचिकित्सालय
+
+unit
+
+Rs 1.50 Crore
+
+NLM
+
+—
+
+नवीन पशुचिकित्सा उप केंद्र
+
+unit
+
+Rs 25 Lakh
+
+NLM
+
+15 Cr state only
+
+आंगनवाड़ी केंद्र भवन निर्माण
+
+unit
+
+Rs 50 Lakh
+
+ICDS/WCD
+
+—
+
+नए राजकीय आईटीआई
+
+unit
+
+Rs 10-20 Lakh
+
+MSDE
+
+—
+
+विद्यालय भवन निर्माण
+
+unit
+
+Rs 15 Lakh
+
+Samagra Shiksha
+
+150 Cr state, 150 Cr central
+
+शौचालय निर्माण
+
+unit
+
+Rs 1-2 Lakh
+
+SBM
+
+—
+
+रोड लाइट
+
+unit
+
+Rs 15,000-25,000
+
+LSG Dept.
+
+500 Cr state only
+
+सड़क निर्माण
+
+km
+
+Rs 65 Lakh per km
+
+PWD/PMGSY
+
+1595 Cr state only
+
+सामुदायिक भवन
+
+unit
+
+Rs 25-40 Lakh
+
+RGPSA
+
+400 Cr state, 100 Cr central
+
+सीवरेज ट्रीटमेंट प्लांट
+
+unit
+
+Rs 30 Crore
+
+AMRUT 2.0
+
+434 Cr state only
+
+सॉलिड वेस्ट प्रोसेसिंग प्लांट
+
+unit
+
+Rs 5-20 Crore
+
+SBM Phase II
+
+140 Cr state only
+
+नए हैंडपंप
+
+unit
+
+Rs 1 Lakh
+
+JJM/PHED
+
+128 Cr state only
+
+नए ट्यूबवेल
+
+unit
+
+Rs 3 Lakh
+
+JJM/PHED
+
+135 Cr state only
+
+पेयजल घरेलू नल कनेक्शन
+
+unit
+
+Rs 8,000 rural / Rs 15,000 urban
+
+JJM
+
+1319 Cr state only
+
+वृक्षारोपण
+
+plant
+
+Rs 50-80 per plant
+
+Forest Dept.
+
+80 Cr state only
+
+400 केवी ग्रिड सब स्टेशन
+
+unit
+
+Rs 300 Crore
+
+Energy Dept.
+
+State only
+
+132 केवी ग्रिड सब स्टेशन
+
+unit
+
+Rs 40 Crore
+
+Energy Dept.
+
+State only
+
+33 केवी सब स्टेशन
+
+unit
+
+Rs 8 Crore
+
+Energy Dept.
+
+State only
+
+सीसीटीवी कैमरे
+
+unit
+
+Rs 1.50 Lakh
+
+DoIT&C
+
+150 Cr state only
+
+जल संग्रहण संरचना
+
+unit
+
+Rs 10-50 Lakh
+
+PMKSY/MGNREGS
+
+600 Cr state only
+
+नवीन आयुर्वेद औषधालय
+
+unit
+
+Rs 5-20 Crore
+
+AYUSH Mission
+
+—
+
+नए उप स्वास्थ्य केंद्र
+
+unit
+
+Rs 20 Lakh
+
+NHM
+
+—
+
+नए प्राथमिक स्वास्थ्य केंद्र
+
+unit
+
+Rs 1 Crore
+
+NHM
+
+—
+
+सामुदायिक स्वास्थ्य केंद्र
+
+unit
+
+Rs 5 Crore
+
+NHM
+
+—
+
+PM/CM आवास योजना (ग्रामीण)
+
+unit
+
+Rs 2.60 Lakh
+
+PMAYG
+
+2189 Cr state, 3283 Cr central
+
+PACS का गठन
+
+unit
+
+Rs 10 Lakh
+
+Cooperative Dept.
+
+420 Cr state only
+
+नवीन पुलिस चौकी
+
+unit
+
+Rs 2.50 Crore
+
+Home Dept.
+
+State only
+
+पर्यटन स्थल विकास
+
+unit
+
+Rs 10-50 Lakh
+
+Tourism Dept.
+
+16 Cr state only
+
+
+
+
+
+
+6.   GIS Integration  —  Step by Step
+
+
+
+
+
+The aspiration Excel files exported from the Rajdhara portal contain GPS coordinates in two columns: अक्षांश मान (Latitude) and देशांतर मान (Longitude). These represent the Rajdhara-registered GPS location of each aspiration item. The Manthaan OS tool uses these coordinates for mapping and spatial analysis.
+
+
+
+Step 1
+
+Parse Coordinates
+
+Read अक्षांश मान and देशांतर मान columns from the aspiration Excel. These are decimal degree values. Example from actual data: 26.412226°N, 74.556679°E for Ajaysar GP in Ajmer district.
+
+Note: R2 validation runs here — zero values and out-of-bounds coordinates are flagged.
+
+
+
+Step 2
+
+Coordinate Validation
+
+Rule R2 checks: (a) not null or zero, (b) latitude between 23 and 30°N, (c) longitude between 69 and 79°E. Known issue: some Rajdhara entries have lat=0.000001, lng=0.000144 (effectively null) — these are R2-NOGIS REVIEW.
+
+Note: Field officers must re-capture GPS using Rajdhara mobile app.
+
+
+
+Step 3
+
+Current SVG Rendering
+
+The tool currently renders a Scalable Vector Graphics canvas. Each aspiration is plotted at pixel coordinates computed by: x = (lng - minLng) / (maxLng - minLng) × (W - 80) + 40, y = (maxLat - lat) / (maxLat - minLat) × (H - 80) + 40. Points are coloured by the active layer (CNI / sector / funded / priority).
+
+Note: This approach is completely self-contained with no external dependencies.
+
+
+
+Step 4
+
+Production Upgrade: Leaflet.js
+
+For production deployment with tiles and zoom, replace the SVG canvas with Leaflet.js. Include leaflet.css and leaflet.js from CDN. Replace the gis-area div contents with: const map = L.map('gis-area').setView([27.02, 74.21], 7); L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+
+Note: Uses OpenStreetMap tiles (free). For Rajasthan government deployment, use ISRO Bhuvan tiles (official).
+
+
+
+Step 5
+
+Plot Aspirations on Leaflet
+
+After map initialisation: DATA.filter(a => a.lat && a.lat !== 0).forEach(a => { L.circleMarker([a.lat, a.lng], { color: getPointColor(a), radius: 6, fillOpacity: 0.85 }).bindPopup(a.item + '<br>' + a.gp + '<br>' + a.status).addTo(map); });
+
+Note: Clustered markers (Leaflet.markercluster plugin) recommended for datasets above 5,000 points.
+
+
+
+Step 6
+
+Live API Integration
+
+To pull live GIS data from the RITI API instead of static Excel: fetch('/api/v1/aspirations/gis?district=' + filterDist + '&sector=' + filterSector) .then(r => r.json()) .then(data => { DATA = data; runAllRules(); renderGIS(); }); API should return the standard aspiration schema with lat/lng fields populated.
+
+Note: Rajdhara API credentials from DoIT&C. Token-based auth recommended.
+
+
+
+Step 7
+
+Baseline GIS Layer
+
+In addition to aspiration points, the baseline GP form data also contains GP HQ location. This can be used to draw GP boundary polygons from Bhuvan/LGIS. Layer the aspiration points over the GP boundaries for district-level spatial analysis.
+
+Note: Rajasthan LGIS (Local Government Information System) has GP boundary shapefiles.
+
+
+
+
+
+
+
+
+7.   Talk to Data  —  AI Context Layer
+
+
+
+
+
+The Talk to Data feature sends a comprehensive data summary to Manthaan AI (gemini-3-flash-preview) along with the user's question. The AI responds in the same language as the question (Hindi or English). Context is assembled dynamically from the live DATA array and includes all key statistics.
+
+
+
+7.1   Context Structure Sent to AI
+
+SYSTEM PROMPT STRUCTURE:
+
+You are Manthaan AI, planning intelligence engine for Viksit Rajasthan @ 2047.
+
+
+
+LIVE DATA SUMMARY:
+
+Total Aspirations: {total} | Districts: {n_districts} | GPs: {n_gps}
+
+Funded: {funded} ({funded_pct}%) | Unfunded: {unfunded} | Priority 1: {p1}
+
+Rejected by rules: {rejected} | Total budget: Rs {budget_cr} Crore
+
+Top 5 districts by volume: {top_dists}
+
+Sectors: {sector_summary}
+
+Top GPs with unfunded aspirations: {top_unfunded_gps}
+
+High CNI (Critical) GPs: {critical_count} | Moderate: {moderate_count}
+
+
+
+RULES:
+
+1. Answer in the SAME LANGUAGE as the question.
+
+2. Cite specific numbers from the data above.
+
+3. No long dashes or asterisk formatting.
+
+4. Keep response under 200 words unless question needs more.
+
+5. End with one specific actionable recommendation.
+
+
+
+Question: {user_question}
+
+
+
+7.2   Suggested Quick Queries
+
+Language
+
+Query
+
+Expected Response
+
+Hindi
+
+सर्वाधिक आकांक्षाएं किस जिले में हैं?
+
+Which district has the most aspirations?
+
+English
+
+Which GP has the most unfunded aspirations?
+
+Returns GP name, count, and top items
+
+Hindi
+
+स्वास्थ्य क्षेत्र की कुल बजट जरूरत?
+
+What is the total budget need for health sector?
+
+English
+
+Top 5 districts by CNI score?
+
+Returns ranked list with CNI values
+
+Hindi
+
+किन आकांक्षाओं में GIS निर्देशांक नहीं हैं?
+
+Which aspirations have no GIS coordinates?
+
+English
+
+Show rejected aspirations with reasons
+
+Returns items, GPs, and R-codes
+
+English
+
+SBM scheme funded items in Ajmer?
+
+Filters by scheme and district
+
+Hindi
+
+रेगिस्तान क्षेत्र में Priority 1 की आकांक्षाएं?
+
+Priority 1 aspirations in desert zone?
+
+
+
+
+
+
+8.   Report Generation Engine
+
+
+
+
+
+Reports are generated at three levels (GP/Ward, District, Pan-Rajasthan) and five types (Full Plan, Executive Summary, Gap Analysis, Budget and Schemes, Aspiration Tracker). All reports are AI-generated using Manthaan AI with structured data context, available in Hindi, English, or Bilingual format.
+
+
+
+Report Level
+
+Data Scope
+
+Audience
+
+AI Prompt Context
+
+GP / Ward
+
+All aspirations for a single GP or Urban Ward
+
+Sarpanch, Block Officer, BDO
+
+Full aspiration list, funded/unfunded breakdown, sector breakdown, top 5 items, budget, CNI score
+
+District
+
+Aggregate of all GPs/Wards in district
+
+District Collector, DPC, SP
+
+GP count, sector totals, total budget, scheme summary, top 10 GPs by CNI, funding gap
+
+Pan-Rajasthan
+
+State-wide aggregation across all 41 districts
+
+CM Office, Cabinet, Senior IAS
+
+State totals, zone comparisons, critical GP count, sector-wise budget, policy recommendations
+
+
+
+Report Type
+
+Content Focus
+
+Suitable For
+
+Full Development Plan
+
+Baseline analysis, all aspirations by sector, budget and scheme map, phase-wise roadmap (2030/2035/2047), AI recommendations
+
+Annual planning cycle, scheme application, state government submission
+
+Executive Summary
+
+Top 3 critical gaps, budget ask, key priorities, 1-page format for busy officials
+
+CM/Cabinet briefings, press notes, IAS officer review
+
+Gap Analysis
+
+Sector-wise baseline vs target comparison, gap quantification, severity ranking
+
+15th Finance Commission proposals, scheme convergence planning
+
+Budget and Schemes
+
+Per-item budget breakdown, state vs central fund split, scheme eligibility, funding gap
+
+Budget sessions, DPC meetings, scheme proposal preparation
+
+Aspiration Tracker
+
+Full list of all aspirations with status, target year, funding, responsible department, next action
+
+Progress monitoring, GP/Block review meetings, quarterly status checks
+
+
+
+
+
+
+9.   Data Upload and API Integration
+
+
+
+
+
+The tool supports two modes of data ingestion: manual Excel/CSV upload and live API integration. For production deployment, API integration is recommended. For demonstrations and offline use, Excel upload is sufficient.
+
+
+
+9.1   Excel/CSV Upload
+
+Export aspiration data from the Rajdhara portal as CSV (UTF-8 encoding). The column mapping is automatic — the tool recognises Hindi column headers. Required columns are जिला, ब्लॉक, ग्राम पंचायत, सब-इंडिकेटर्स, प्राथमिकता स्तर, 2030, 2030-35, 2035-47, वित्तीय स्वीकृति, योजना का नाम, अक्षांश मान, and देशांतर मान. Optional columns राजधारा संदर्भ संख्या and Department improve traceability and budget accuracy.
+
+
+
+9.2   REST API Integration (Production)
+
+// Replace static DATA array with API call:
+
+async function loadFromAPI(district='', sector='') {
+
+  const url = '/api/v1/aspirations?district='+district+'&sector='+sector;
+
+  const resp = await fetch(url, {
+
+    headers: { 'Authorization': 'Bearer '+RITI_API_TOKEN }
+
+  });
+
+  DATA = await resp.json();
+
+  runAllRules();
+
+  computeRanking();
+
+  populateDropdowns();
+
+  updateKPIs();
+
+  renderSectorBars();
+
+  renderGIS();
+
+}
+
+
+
+// Expected API response schema (array of aspiration records):
+
+// [ { rajdhara_ref, district, block, gp, sector, dept, item,
+
+//     priority, qty_2030, qty_2035, qty_2047, funded, scheme,
+
+//     lat, lng }, ... ]
+
+
+
+9.3   Baseline GP API (for CNI Enhancement)
+
+// Optional: load GP baseline data for stronger CNI computation
+
+// Currently CNI uses aspiration distribution as proxy for gaps
+
+// Baseline data (water coverage %, electricity %) improves accuracy
+
+
+
+GET /api/v1/gp-baseline?gp_id=<rajdhara_gp_id>
+
+Returns: { gp_id, pop, bpl, water_pct, sanitation_pct,
+
+           elec_pct, health_centres, schools, roads_km }
+
+
+
+// With baseline data, CNI formula becomes:
+
+// health_score = (1 - actual_health_centres / norm_health_centres) * 100
+
+// water_score  = (1 - water_pct / 100) * 100
+
+// CNI = weighted_sum(sector_scores)
+
+
+
+
+
+
+10.   Manthaan OS Replication Framework
+
+
+
+
+
+The RITI Viksit Rajasthan engagement is Use Case 1 of Manthaan OS. The same architecture, rule engine, CNI framework, and AI layer can be deployed for any domain that has structured aspiration or demand data with geographic coverage. Each new use case requires only a domain-specific data schema and unit cost table.
+
+
+
+Use Case
+
+Domain
+
+Data Input
+
+Rule Engine Adaptation
+
+Current Status
+
+RITI Viksit Rajasthan
+
+Rural and Urban Planning
+
+GP/Ward aspiration forms, 14,404 GPs
+
+8 rules including population norm, GIS validation, budget ceiling
+
+Live — Production
+
+LegalOS / JustifyAI
+
+Law Enforcement / Courts
+
+FIR data, case status, BNS/BNSS/BSA classification
+
+Case classification rules, legal section mapping, timeline norms
+
+Active Pilot — Rajasthan Police
+
+HealthOS
+
+Medical / IPHS
+
+HMIS data, IPHS compliance, facility-wise indicators
+
+IPHS norms as rules, JSSK scheme mapping, FRU compliance
+
+Proposed
+
+AgriOS
+
+Agriculture / RKVY
+
+Khasra data, crop data, FPO formation, KCC coverage
+
+PMKSY eligibility rules, KCC coverage norms, FPO population norm
+
+Proposed
+
+RevenueOS
+
+Land Records
+
+Khasra GIS data, mutation records, encroachment flags
+
+Title dispute rules, mutation timeline norms, GIS overlap detection
+
+Conceptual
+
+
+
+
+
+
+11.   Non-Technical Glossary
+
+
+
+
+
+This section explains all technical terms used in this document in plain language, suitable for senior government officials, IAS officers, and non-technical project stakeholders.
+
+
+
+Term
+
+Hindi
+
+Plain Language Explanation
+
+Aspiration
+
+आकांक्षा
+
+A specific infrastructure or service request submitted by a GP or Ward, such as a new handpump, school toilet, or solar pump. Each aspiration has a quantity target for 2030, 2035, and 2047.
+
+Rule Engine
+
+नियम इंजन
+
+An automated system that checks each aspiration against 8 defined rules. Like a checklist that decides whether an aspiration is valid (Accept), needs human review (Review), or should be excluded (Reject).
+
+CNI (Composite Need Index)
+
+समग्र आवश्यकता सूचकांक
+
+A score from 0 to 100 for each GP. Higher score means the GP has more infrastructure gaps and needs more urgent attention. Used to rank GPs for prioritisation.
+
+REJECT
+
+अस्वीकार
+
+An aspiration that fails a mandatory rule — for example, missing data or requesting more units than the population justifies. Rejected aspirations should be corrected and re-submitted.
+
+REVIEW
+
+समीक्षा हेतु
+
+An aspiration that passes basic rules but needs human verification — for example, funded without a scheme name, or missing GPS coordinates. These require manual attention before finalisation.
+
+ACCEPT
+
+स्वीकृत
+
+An aspiration that passes all 8 rules and is included in the planning database.
+
+FUNDED
+
+वित्त पोषित
+
+An accepted aspiration that already has a scheme or budget allocation identified.
+
+GIS Coordinates
+
+जीआईएस निर्देशांक
+
+The GPS latitude and longitude of the aspiration location, used to plot it on the map. From अक्षांश मान and देशांतर मान columns in the Excel file.
+
+Unit Cost
+
+प्रति इकाई लागत
+
+The standard cost for one unit of a particular aspiration item, sourced from Rajasthan Budget 2026-27. Example: one new tubewell costs Rs 3 Lakh.
+
+Rajdhara
+
+राजधारा
+
+The Rajasthan Government online portal where GPs and Wards submit their aspiration data. Each aspiration gets a unique Rajdhara reference number.
+
+Manthaan AI
+
+मंथन एआई
+
+The AI question-answering engine inside Manthaan OS that can answer planning questions in Hindi or English, using the live data from the aspiration database.
+
+gemini-3-flash-preview
+
+—
+
+The specific AI model used by Manthaan AI. Maintained by Aasvaa. No reference to this in user-facing interfaces — all user-facing text says Manthaan AI.
+
+Phase I / Phase II / Vision
+
+चरण 1 / चरण 2 / विजन
+
+The three planning horizons. Phase I = by 2030. Phase II = 2030 to 2035. Vision = 2035 to 2047. Each aspiration has a quantity target for each phase.
+
+CNI Band — Critical
+
+महत्वपूर्ण (CNI 70+)
+
+A GP or Ward where multiple sectors are severely under-served. Needs immediate multi-department intervention and possible special state package.
+
+CNI Band — Moderate
+
+मध्यम (CNI 40-69)
+
+A GP with one or two sector-specific gaps. Targeted scheme convergence is the recommended approach.
+
+CNI Band — On Track
+
+सही राह पर (CNI 0-39)
+
+A GP that is broadly meeting service delivery norms. Aspirations are enhancement-focused.
+
+
+
+Aasvaa Innovation Labs  (Aasvaa Universal Pvt. Ltd.)  |  Jaipur, Rajasthan, India
+
+Manthaan OS  |  Viksit Rajasthan @ 2047  |  Version 1.0  |  April 2026
+
+saksham@aasvaalabs.com  |  +91-8058888814  |  aasvaalabs.com
+
+	Manthaan OS  |  RITI  |  Viksit Rajasthan @ 2047	Aasvaa Innovation Labs  |  Proprietary

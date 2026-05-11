@@ -14,6 +14,7 @@ export interface ProcessingSummary {
   review: number
   reject: number
   funded: number
+  fastTrack?: number
   total: number
 }
 
@@ -46,6 +47,11 @@ export interface CNIRecord {
   weighted_cni: number
   band: string
   recommendation: string
+  zone_flags?: {
+    is_desert: boolean
+    is_tribal: boolean
+    is_urban: boolean
+  }
 }
 
 function App() {
@@ -169,7 +175,7 @@ function App() {
           {activeTab === 'gp' && gpSummary.length > 0 && (
             <GPAggregationTab gpSummary={gpSummary} />
           )}
-          {activeTab === 'cni' && cniRanking.length > 0 && (
+          {activeTab === 'cni' && (
             <CNIRankingTab cniRanking={cniRanking} bandSummary={cniSummary} />
           )}
         </div>
